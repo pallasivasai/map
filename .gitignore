@@ -1,0 +1,9 @@
+# Private Google export: never commit personal location history
+data/
+*.html
+*.json
+*.mp4
+*.png
+*.csv
+__pycache__/
+.venv/
