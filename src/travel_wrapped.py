@@ -228,6 +228,11 @@ def render_video(routes, out_path, fps=24):
                 # Remove only the dynamic artists from this frame.
                 for artist in dynamic:
                     artist.remove()
+            # Keep each completed trip on the map while the next trip animates.
+            ax.plot(line[:, 0], line[:, 1], color=color, linewidth=2.2,
+                    alpha=0.82, solid_capstyle="round")
+            ax.scatter([line[0, 0], line[-1, 0]], [line[0, 1], line[-1, 1]],
+                       s=14, color=color, edgecolors="white", linewidths=0.4, zorder=8)
     plt.close(fig)
     print("Video saved:", out_path)
 
