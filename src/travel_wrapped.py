@@ -74,7 +74,7 @@ def extract_activity(html_path):
         # starting point when the directions URL has no explicit origin.
         origin_coord = None
         if not origin:
-            loc = card.find("a", href=re.compile(r"maps/@\\?api=1.*center="))
+            loc = card.find("a", href=re.compile(r"maps/@\?api=1.*center="))
             if loc:
                 m = re.search(r"center=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", loc.get("href", ""))
                 if m:
@@ -196,6 +196,8 @@ def render_video(routes, out_path, fps=24):
     fig.text(0.07, 0.055, f"{total_km:,.0f} km", color="white", fontsize=28, weight="bold")
     fig.text(0.07, 0.025, "Estimated road distance from saved directions • not GPS mileage",
              color="#a8b7c8", fontsize=7)
+    fig.text(0.68, 0.025, "© OpenStreetMap contributors • Carto",
+             color="#a8b7c8", fontsize=6, ha="right")
 
     colors = ["#31d6ff", "#ffb347", "#c792ea", "#7ee787", "#ff6b8a", "#f7df6b"]
     # Reveal one road route at a time, preserving its true road-following geometry.
@@ -209,22 +211,23 @@ def render_video(routes, out_path, fps=24):
             color = colors[idx % len(colors)]
             steps = np.linspace(2, len(line), frames_per_route).astype(int)
             for n in steps:
-                ax.plot(line[:n, 0], line[:n, 1], color=color, linewidth=2.8,
-                        alpha=0.95, solid_capstyle="round")
-                ax.scatter([line[n-1, 0]], [line[n-1, 1]], s=25, color=color,
-                           edgecolors="white", linewidths=0.5, zorder=10)
-                fig.text(0.07, 0.875, f"{route['date']}  •  {idx+1}/{len(routes)}",
-                         color="#d6e3f0", fontsize=9)
-                fig.text(0.07, 0.845,
-                         f"{route['origin'] or 'Current area'}  →  {route['destination']}"[:68],
-                         color="white", fontsize=8)
+                dynamic = []
+                dynamic.extend(ax.plot(line[:n, 0], line[:n, 1], color=color, linewidth=2.8,
+                                       alpha=0.95, solid_capstyle="round"))
+                dynamic.append(ax.scatter([line[n-1, 0]], [line[n-1, 1]], s=25, color=color,
+                                          edgecolors="white", linewidths=0.5, zorder=10))
+                dynamic.append(fig.text(0.07, 0.875,
+                                        f"{route['date']}  •  {idx+1}/{len(routes)}",
+                                        color="#d6e3f0", fontsize=9))
+                dynamic.append(fig.text(0.07, 0.845,
+                                        f"{route['origin'] or 'Current area'}  →  {route['destination']}"[:68],
+                                        color="white", fontsize=8))
                 fig.canvas.draw()
                 frame = np.asarray(fig.canvas.buffer_rgba())[:, :, :3]
                 writer.append_data(frame)
-                # Remove just the current frame's dynamic overlays.
-                ax.lines = ax.lines[:-1] if ax.lines else ax.lines
-                if ax.collections:
-                    ax.collections = ax.collections[:-1]
+                # Remove only the dynamic artists from this frame.
+                for artist in dynamic:
+                    artist.remove()
     plt.close(fig)
     print("Video saved:", out_path)
 
